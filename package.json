@@ -1,0 +1,28 @@
+{
+  "name": "tradeguard",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Consulta NCM, classificação GS1 e cadastro de produtos de importação com segurança tributária.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "data:refresh": "node scripts/build-data.mjs",
+    "api": "npm --prefix server run dev",
+    "api:install": "npm --prefix server install",
+    "db:migrate": "npm --prefix server run db:migrate"
+  },
+  "dependencies": {
+    "lucide-react": "^1.61.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-react": "^6.1.2",
+    "exceljs": "^4.4.0",
+    "tailwindcss": "^4.3.3",
+    "vite": "^8.3.5"
+  }
+}

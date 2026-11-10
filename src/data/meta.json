@@ -1,0 +1,18 @@
+{
+  "fonte": "Portal Único Siscomex · Classif (API pública)",
+  "ato": "Resolução Gecex nº 926/2026",
+  "vigencia": "Vigente em 26/10/2026",
+  "geradoEm": "2026-10-26T23:00:02.888Z",
+  "total": 15157,
+  "folhas": 10516,
+  "tecFonte": "MDIC · Resolução Gecex 272/2021 (Anexos I a X, consolidada)",
+  "ipiFonte": "Receita Federal · TIPI 2022 (ADE RFB 1/2026)",
+  "tecAtualizado": "2026-10-26",
+  "ipiAtualizado": "2026-02-01",
+  "cobertura": {
+    "ncm8": 10516,
+    "comII": 10516,
+    "comIPI": 10520,
+    "excecoes": 1674
+  }
+}

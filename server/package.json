@@ -1,0 +1,21 @@
+{
+  "name": "tradeguard-server",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "API do TradeGuard (Ficha Certa) — Express + PostgreSQL",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "db:migrate": "node scripts/migrate.js"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.16.3"
+  }
+}

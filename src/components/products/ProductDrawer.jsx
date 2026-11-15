@@ -1,9 +1,10 @@
-import { useMemo } from "react";
-import { Calculator, ExternalLink, Landmark, Pencil, ShoppingCart, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Calculator, ClipboardList, ExternalLink, Landmark, Pencil, ShoppingCart, Trash2 } from "lucide-react";
 import { Badge, Button, Drawer, IconButton, TONES } from "../ui.jsx";
 import { ComplianceChecklist, ComplianceSummary } from "../compliance/ComplianceChecklist.jsx";
 import { TaxBreakdown } from "../tax/TaxBreakdown.jsx";
 import { CLASSIFICACAO_INFO, ProductHistory } from "./ProductHistory.jsx";
+import { FichaModal } from "./FichaModal.jsx";
 import { useApp } from "../../context/AppContext.jsx";
 import { SEGMENTS, countryByIso } from "../../lib/constants.js";
 import { cn, flag, formatBRL, formatDateTime, formatNumber, formatPercent } from "../../lib/utils.js";
@@ -22,6 +23,7 @@ function DataItem({ label, value, mono = false, className }) {
 export function ProductDrawer({ product, open, onClose, onEdit, onDelete, onSimulate }) {
   const { evaluate } = useApp();
   const result = useMemo(() => (product ? evaluate(product) : null), [product, evaluate]);
+  const [fichaOpen, setFichaOpen] = useState(false);
   if (!product || !result) return null;
 
   const country = countryByIso(product.originIso);
@@ -47,6 +49,9 @@ export function ProductDrawer({ product, open, onClose, onEdit, onDelete, onSimu
             <span />
           )}
           <div className="flex items-center gap-2">
+            <Button variant="secondary" icon={ClipboardList} onClick={() => setFichaOpen(true)}>
+              Ficha
+            </Button>
             <Button variant="secondary" icon={Calculator} onClick={() => onSimulate?.(product)}>
               Simular
             </Button>
@@ -57,6 +62,7 @@ export function ProductDrawer({ product, open, onClose, onEdit, onDelete, onSimu
         </div>
       }
     >
+      <FichaModal product={product} open={open && fichaOpen} onClose={() => setFichaOpen(false)} />
       <div className="space-y-6 p-5">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={tone} dot>

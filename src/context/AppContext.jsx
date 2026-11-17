@@ -273,13 +273,20 @@ export function AppProvider({ children }) {
   }, [usuario?.id]);
 
   const saveProduct = useCallback(
-    async (data) => {
+    /**
+     * @param {object} data produto
+     * @param {object} [opcoes]
+     * @param {Array}  [opcoes.externas] evidências de outras fontes já obtidas (ex.: página do link)
+     */
+    async (data, { externas: externasExtras = [] } = {}) => {
       const normalized = normalizeProduct(data, settings);
       const existing = normalized.id ? products.find((p) => p.id === normalized.id) : null;
       const meta = analiseMeta(normalized);
       try {
         // Compara com as bases abertas GS1 (null = não foi possível consultar agora)
-        meta.externas = await compararFontesExternas(normalized);
+        const gs1 = await compararFontesExternas(normalized);
+        // null = GS1 indisponível agora; a API mantém a comparação anterior dessa fonte
+        meta.externas = externasExtras.length ? [...(gs1 ?? []), ...externasExtras] : gs1;
         const saved = existing
           ? await produtosApi.atualizar(existing.id, normalized, meta)
           : await produtosApi.criar(asNewProduct(normalized), meta);

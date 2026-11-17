@@ -82,18 +82,32 @@ A **ficha** não é uma tabela: é montada a partir de produto + classificação
 | PUT | `/api/produtos/:id` | Atualiza (registra evidências/análise nova) |
 | DELETE | `/api/produtos/:id` | Exclui |
 | DELETE | `/api/produtos` | Exclui todos do usuário |
+| POST | `/api/link` | Lê nome, marca, modelo, GTIN e descrição de uma página de produto `{ url }` — RF-01 |
 | POST | `/api/produtos/importar` | Importação em lote `{ produtos: [{produto, analise}], substituir }` |
 | GET | `/api/saude` | Testa a conexão com o banco |
 
 Todas as rotas de produtos exigem `Authorization: Bearer <token>` e só enxergam os produtos do próprio usuário.
 
-### Testes automáticos da API
+### Nova análise (Ficha Certa)
+
+Fluxo principal do MVP (Atividades #5 e #8), no menu **Nova análise**:
+
+1. **Informar** (RF-01): um único campo para nome, descrição ou link. Código de barras no texto é reconhecido e consultado nas bases abertas GS1.
+2. **Perguntas** (RF-02): até 3, só quando necessárias, sempre com "Não sei".
+3. **Resultado** (RF-03 a RF-07, RF-15): dados organizados com estado e fonte, NCM sugerida verificada na base oficial, tributos, possíveis anuências e orientação do que fazer.
+4. **Salvar** (RF-09): grava produto, análise e evidências (incluindo as lidas do link) e abre a ficha.
+
+O motor (`src/lib/analise.js`) usa a base NCM oficial e as regras do Classificador GS1, sem IA e sem custo. A leitura de link fica no servidor (`POST /api/link`), com bloqueio de endereços internos, tempo máximo e limite de 20 leituras por minuto por usuário. Alguns sites (ex.: Amazon) bloqueiam leitura automática; nesse caso o app pede o nome do produto.
+
+### Testes automáticos
 
 ```
-npm.cmd run test:api
+npm.cmd test              # tudo
+npm.cmd run test:analise  # motor da Nova análise (27 testes, sem banco)
+npm.cmd run test:api      # API (44 testes)
 ```
 
-São 33 testes (`server/test/`) que sobem a API sozinhos e verificam: cadastro e login, bloqueio após 5 senhas erradas, limite de cadastros, token, isolamento entre usuários, pesquisa, histórico de evidências (valores antigos preservados), nova análise ao mudar a NCM, alíquota divergente, divergência com a base GS1, exclusão em cascata e importação.
+Os testes da API são 44 (`server/test/`) que sobem a API sozinhos e verificam: cadastro e login, bloqueio após 5 senhas erradas, limite de cadastros, token, isolamento entre usuários, pesquisa, histórico de evidências (valores antigos preservados), nova análise ao mudar a NCM, alíquota divergente, divergência com a base GS1, exclusão em cascata, importação e leitura de link (extração e proteções de segurança).
 
 Eles usam um banco **separado**: o da `DATABASE_URL` com `_test` no fim do nome (ex.: `tradeguard_test`), criado automaticamente e limpo a cada execução. Por segurança, os testes não rodam em banco cujo nome não termine em `_test`. Para usar outro banco, defina `TEST_DATABASE_URL` no `server/.env`.
 
@@ -121,6 +135,7 @@ O site e a API rodam juntos num **serviço web gratuito do Render** (a API serve
 | `npm.cmd run api` | Inicia a API (pasta `server/`) em `http://localhost:3001/api` |
 | `npm.cmd run api:install` | Instala as dependências da API |
 | `npm.cmd run db:migrate` | Cria/atualiza as tabelas no PostgreSQL (`server/db/schema.sql`) |
+| `npm.cmd test` | Roda todos os testes automáticos (motor da análise + API) |
 | `npm.cmd run test:api` | Roda os testes automáticos da API (banco `_test` separado) |
 
 > **Nota:** No Windows, use sempre `npm.cmd` em vez de `npm` para evitar problemas de política de execução do PowerShell.

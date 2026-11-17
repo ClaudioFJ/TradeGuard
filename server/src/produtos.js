@@ -43,10 +43,11 @@ const FONTES = {
   tipi: "Receita Federal · TIPI",
   legislacao: "Legislação federal (PIS/COFINS-Importação)",
   gs1: "GS1 Open Data (Open Facts)",
+  link: "Página do produto (link informado)",
 };
 
 /** Fontes externas que o frontend pode enviar como evidência. */
-const FONTES_EXTERNAS = new Set(["gs1"]);
+const FONTES_EXTERNAS = new Set(["gs1", "link"]);
 const STATUS_EVIDENCIA = new Set(["PRONTO", "REVISAR", "NAO_ENCONTRADO", "DIVERGENTE"]);
 /** Gravidade para combinar status (NAO_ENCONTRADO da fonte externa não rebaixa o campo). */
 const GRAVIDADE = { PRONTO: 0, REVISAR: 1, DIVERGENTE: 2 };
@@ -355,15 +356,18 @@ export async function saveProduto(client, userId, produto, meta = {}, id = null)
       ).rows.map((r) => ({ ...r, fonteNome: r.fonte_nome }))
     : [];
 
-  // Sem consulta nova (null) → mantém a comparação anterior.
-  const externas = externasNovas ?? externasAnteriores;
+  // Fontes não consultadas agora (ou consulta indisponível: null) mantêm a comparação anterior.
+  const nomesNovos = new Set((externasNovas ?? []).map((e) => FONTES[e.fonte]));
+  const externasMantidas = externasAnteriores.filter((e) => !nomesNovos.has(e.fonteNome));
+  const externas = [...(externasNovas ?? []).map((e) => ({ ...e, fonteNome: FONTES[e.fonte] })), ...externasMantidas];
   const evidencias = buildEvidencias(cols, classif, meta, externas);
 
   let novaAnalise = !ultima || (ultima.ncm ?? null) !== cols.ncm8 || (cols.ncm8 && ultima.c_status !== classif.status);
   if (!novaAnalise && externasNovas) {
+    // compara só as fontes consultadas agora
     novaAnalise =
       assinaturaExternas(externasNovas.map((e) => ({ ...e, fonteNome: FONTES[e.fonte] }))) !==
-      assinaturaExternas(externasAnteriores);
+      assinaturaExternas(externasAnteriores.filter((e) => nomesNovos.has(e.fonteNome)));
   }
   if (!novaAnalise && ultima) {
     const { rows } = await client.query(
@@ -404,17 +408,16 @@ export async function saveProduto(client, userId, produto, meta = {}, id = null)
     }
 
     // Fontes externas primeiro; o valor do usuário (o que vai para o cadastro) por último.
-    if (externasNovas) {
-      for (const ev of externasNovas) {
-        await client.query(
-          `INSERT INTO evidencia (id_analise, id_fonte, campo, valor, status, observacao)
-           VALUES ($1, $2, $3, $4, $5, $6)`,
-          [analise.id_analise, await fonteId(client, ev.fonte), ev.campo, ev.valor, ev.status, ev.observacao],
-        );
-      }
-    } else {
-      // Consulta não refeita: repete a comparação anterior com a data original da consulta.
-      for (const ev of externasAnteriores) {
+    for (const ev of externasNovas ?? []) {
+      await client.query(
+        `INSERT INTO evidencia (id_analise, id_fonte, campo, valor, status, observacao)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [analise.id_analise, await fonteId(client, ev.fonte), ev.campo, ev.valor, ev.status, ev.observacao],
+      );
+    }
+    {
+      // Fontes não consultadas agora: repete a comparação anterior com a data original da consulta.
+      for (const ev of externasMantidas) {
         await client.query(
           `INSERT INTO evidencia (id_analise, id_fonte, campo, valor, status, observacao, consultado_em)
            SELECT $1, id_fonte, $3, $4, $5, $6, $7 FROM fonte WHERE nome = $2`,

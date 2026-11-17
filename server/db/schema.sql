@@ -141,5 +141,6 @@ INSERT INTO fonte (nome, url_base, tipo) VALUES
   ('Receita Federal · TIPI',                 'https://www.gov.br/receitafederal',                     'BASE_PUBLICA'),
   ('Legislação federal (PIS/COFINS-Importação)', NULL,                                                'DOCUMENTO'),
   ('BrasilAPI · NCM',                        'https://brasilapi.com.br/api/ncm/v1',                   'API'),
-  ('GS1 Open Data (Open Facts)',             'https://world.openfoodfacts.org',                       'API')
+  ('GS1 Open Data (Open Facts)',             'https://world.openfoodfacts.org',                       'API'),
+  ('Página do produto (link informado)',     NULL,                                                    'DOCUMENTO')
 ON CONFLICT (nome) DO NOTHING;

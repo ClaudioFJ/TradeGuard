@@ -87,8 +87,11 @@ export function Dashboard({ navigate }) {
             >
               Sincronizar base
             </Button>
-            <Button icon={Package} onClick={() => openForm()}>
-              Novo produto
+            <Button variant="secondary" icon={Package} onClick={() => openForm()}>
+              Cadastro completo
+            </Button>
+            <Button icon={Sparkles} onClick={() => navigate("analise")}>
+              Nova análise
             </Button>
           </>
         }

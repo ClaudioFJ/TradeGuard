@@ -78,3 +78,8 @@ export const produtosApi = {
   importar: (itens, substituir = false) =>
     api("/produtos/importar", { method: "POST", body: { produtos: itens, substituir } }).then((d) => d.produtos),
 };
+
+// --- Leitura de link (RF-01) ---------------------------------------------
+export const linkApi = {
+  ler: (url) => api("/link", { method: "POST", body: { url } }).then((d) => d.produto),
+};

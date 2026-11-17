@@ -106,9 +106,11 @@ export async function ensureCatalog() {
   if (state.catalog) return state;
 
   const [ncmModule, tribModule] = await Promise.all([import("../data/ncm.json"), import("../data/tributos.json")]);
-  const ncm = ncmModule.default ?? ncmModule;
-  const trib = tribModule.default ?? tribModule;
+  return loadCatalogData(ncmModule.default ?? ncmModule, tribModule.default ?? tribModule);
+}
 
+/** Carrega a base a partir dos dados já lidos (usado por ensureCatalog e pelos testes automáticos). */
+export function loadCatalogData(ncm, trib) {
   const rows = ncm.rows;
   const { byDigits, byCode, chapters } = buildIndexes(rows);
   state = {

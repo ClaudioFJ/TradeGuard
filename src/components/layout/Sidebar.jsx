@@ -21,6 +21,7 @@ export const NAV_GROUPS = [
     label: "Operação",
     items: [
       { path: "dashboard", label: "Visão geral", icon: LayoutDashboard },
+      { path: "analise", label: "Nova análise", icon: Sparkles },
       { path: "ncm", label: "Consulta NCM", icon: BookOpenCheck },
       { path: "gs1", label: "Classificador GS1", icon: ScanBarcode },
       { path: "produtos", label: "Produtos", icon: Package },
@@ -41,6 +42,7 @@ export const NAV_GROUPS = [
 
 export const PAGE_META = {
   dashboard: { title: "Visão geral", section: "Operação" },
+  analise: { title: "Nova análise", section: "Operação" },
   ncm: { title: "Consulta NCM", section: "Operação" },
   gs1: { title: "Classificador GS1", icon: ScanBarcode, section: "Operação" },
   produtos: { title: "Produtos", section: "Operação" },

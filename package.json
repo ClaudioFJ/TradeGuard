@@ -12,7 +12,9 @@
     "api": "npm --prefix server run dev",
     "api:install": "npm --prefix server install",
     "db:migrate": "npm --prefix server run db:migrate",
-    "test:api": "npm --prefix server test"
+    "test:api": "npm --prefix server test",
+    "test:analise": "node --test --test-reporter=spec tests/analise.test.js",
+    "test": "npm run test:analise && npm run test:api"
   },
   "dependencies": {
     "lucide-react": "^1.61.0",

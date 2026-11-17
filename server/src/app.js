@@ -6,6 +6,7 @@ import { config } from "./config.js";
 import { pool } from "./db.js";
 import { authRouter } from "./routes/auth.js";
 import { produtosRouter } from "./routes/produtos.js";
+import { linkRouter } from "./routes/link.js";
 
 // Monta a aplicação Express (sem colocar no ar). index.js faz o listen;
 // os testes importam este módulo e sobem a API numa porta livre.
@@ -70,6 +71,7 @@ app.get(/^\/api\/siscomex\/classif\/api\/publico\//, async (req, res) => {
 
 app.use("/api/auth", authRouter);
 app.use("/api/produtos", produtosRouter);
+app.use("/api/link", linkRouter);
 app.use("/api", (_req, res) => res.status(404).json({ erro: "Rota não encontrada." }));
 
 // Em produção, a API também pode servir o build do frontend (pasta dist/).

@@ -10,6 +10,7 @@ import {
   Trash2,
   Wallet,
   X,
+  Sparkles,
 } from "lucide-react";
 import { Badge, Button, Card, EmptyState, Input, Modal, PageHeader, Select } from "../components/ui.jsx";
 import { ProductDrawer } from "../components/products/ProductDrawer.jsx";
@@ -129,8 +130,11 @@ export function ProductsPage({ navigate, param }) {
             <Button variant="secondary" icon={Download} onClick={exportCsv} disabled={!products.length}>
               Exportar CSV
             </Button>
-            <Button icon={Plus} onClick={() => openForm()}>
-              Novo produto
+            <Button variant="secondary" icon={Plus} onClick={() => openForm()}>
+              Cadastro completo
+            </Button>
+            <Button icon={Sparkles} onClick={() => navigate("analise")}>
+              Nova análise
             </Button>
           </>
         }

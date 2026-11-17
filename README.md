@@ -87,10 +87,18 @@ A **ficha** não é uma tabela: é montada a partir de produto + classificação
 
 Todas as rotas de produtos exigem `Authorization: Bearer <token>` e só enxergam os produtos do próprio usuário.
 
-### Publicação
+### Publicação (Render + Neon)
 
-- **Um servidor só (mais simples):** rode `npm.cmd run build` e depois a API com `NODE_ENV=production`. Ela serve a pasta `dist/` junto com `/api` (Render, Railway…). Use um PostgreSQL hospedado (Neon, Render, Railway) com `DATABASE_SSL=true`.
-- **Frontend no Netlify + API em outro lugar:** defina `VITE_API_URL=https://sua-api.com/api` no build do Netlify e `CORS_ORIGIN=https://seu-site.netlify.app` na API.
+O site e a API rodam juntos num **serviço web gratuito do Render** (a API serve a pasta `dist/` e faz o repasse ao Siscomex). O banco fica no **Neon**, porque o PostgreSQL gratuito do Render é apagado 30 dias após a criação.
+
+1. **Neon** (https://neon.com): crie um projeto na região **AWS US East 1 (N. Virginia)** e copie a *connection string* (botão **Connect**).
+2. **Render** (https://render.com): **New → Blueprint**, escolha este repositório. O `render.yaml` já define build, start, Node 22 e um `JWT_SECRET` aleatório. Cole a connection string do Neon em `DATABASE_URL` e clique em **Apply**.
+3. As tabelas são criadas automaticamente a cada inicialização (`db:migrate` é idempotente). Teste em `https://SEU-SERVICO.onrender.com/api/saude`.
+4. Cada `git push` na branch `main` publica de novo.
+
+> No plano gratuito o serviço "dorme" após 15 minutos sem acesso; a primeira visita depois disso leva cerca de 1 minuto.
+
+**Alternativa:** frontend no Netlify (`VITE_API_URL=https://sua-api.com/api` no build) e API em outro lugar com `CORS_ORIGIN=https://seu-site.netlify.app`.
 
 ---
 

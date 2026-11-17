@@ -7,6 +7,7 @@ import { Badge, Spinner } from "../ui.jsx";
 import { produtosApi } from "../../services/api.js";
 import { SEGMENTS } from "../../lib/constants.js";
 import { cn, formatDateTime } from "../../lib/utils.js";
+import { externalEvidenceByCampo } from "../../lib/ficha.js";
 
 const SEGMENT_LABEL = Object.fromEntries(SEGMENTS.map((s) => [s.id, s.label]));
 
@@ -49,7 +50,43 @@ const displayValue = (campo, valor) => {
   return valor;
 };
 
-function FieldRow({ campo, label, atual, anteriores }) {
+/** Valores de outras fontes (ex.: base GS1) para um campo. */
+export function ExternalSources({ campo, externas }) {
+  if (!externas?.length) return null;
+  return (
+    <ul className="mt-1.5 space-y-1">
+      {externas.map((ev, i) => {
+        const info = STATUS_INFO[ev.status] ?? { tone: "slate", label: ev.status };
+        const highlight = ev.status === "DIVERGENTE" || ev.status === "REVISAR";
+        return (
+          <li
+            key={i}
+            className={cn(
+              "rounded-lg px-2 py-1.5 text-[10.5px] leading-relaxed ring-1 ring-inset",
+              ev.status === "DIVERGENTE"
+                ? "bg-rose-50/70 text-rose-800 ring-rose-100"
+                : highlight
+                  ? "bg-amber-50/70 text-amber-800 ring-amber-100"
+                  : "bg-slate-50 text-slate-500 ring-slate-200/60",
+            )}
+          >
+            <span className="font-semibold">{ev.fonte}</span>
+            {ev.valor && campo !== "ean" ? (
+              <>
+                {": "}
+                <span className={campo === "ncm" ? "font-mono" : null}>{displayValue(campo, ev.valor)}</span>
+              </>
+            ) : null}
+            <span className="opacity-70"> · {info.label.toLowerCase()} · {formatDateTime(ev.consultadoEm)}</span>
+            {ev.observacao && highlight ? <span className="block opacity-80">{ev.observacao}</span> : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function FieldRow({ campo, label, atual, anteriores, externas }) {
   const [open, setOpen] = useState(false);
   const valor = displayValue(campo, atual?.valor);
   return (
@@ -74,9 +111,10 @@ function FieldRow({ campo, label, atual, anteriores }) {
             <Clock className="size-2.5" />
             {formatDateTime(atual?.consultadoEm)}
           </p>
-          {atual?.observacao && atual.status !== "PRONTO" ? (
+          {atual?.observacao && atual.status !== "PRONTO" && !externas?.some((e) => e.observacao === atual.observacao) ? (
             <p className="mt-1 text-[10.5px] leading-relaxed text-slate-500">{atual.observacao}</p>
           ) : null}
+          <ExternalSources campo={campo} externas={externas} />
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           {atual ? <StatusBadge status={atual.status} /> : null}
@@ -130,7 +168,10 @@ export function ProductHistory({ product }) {
   const porCampo = useMemo(() => {
     const map = new Map();
     if (!analises) return map;
-    const todas = [...analises].reverse().flatMap((a) => a.evidencias);
+    const todas = [...analises]
+      .reverse()
+      .flatMap((a) => a.evidencias)
+      .filter((ev) => !ev.fonteTipo || ev.fonteTipo === "USUARIO");
     for (const ev of todas) {
       if (!map.has(ev.campo)) map.set(ev.campo, []);
       map.get(ev.campo).push(ev);
@@ -139,6 +180,7 @@ export function ProductHistory({ product }) {
   }, [analises]);
 
   const ultima = analises?.[0] ?? null;
+  const externasPorCampo = useMemo(() => externalEvidenceByCampo(analises ?? []), [analises]);
 
   if (error) {
     return (
@@ -221,7 +263,16 @@ export function ProductHistory({ product }) {
             .slice(0, -1)
             .filter((ev, i, arr) => ev.valor !== atual?.valor && ev.valor !== arr[i + 1]?.valor)
             .reverse();
-          return <FieldRow key={campo} campo={campo} label={label} atual={atual} anteriores={anteriores} />;
+          return (
+            <FieldRow
+              key={campo}
+              campo={campo}
+              label={label}
+              atual={atual}
+              anteriores={anteriores}
+              externas={externasPorCampo.get(campo)}
+            />
+          );
         })}
       </ul>
 

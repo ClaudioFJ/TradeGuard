@@ -31,11 +31,27 @@ const MARCA_STATUS = {
   DIVERGENTE: "DIVERGENTE — conferir",
 };
 
-/** Última evidência de cada campo, considerando todas as análises (mais antiga → mais recente). */
+const isUsuario = (ev) => !ev.fonteTipo || ev.fonteTipo === "USUARIO";
+
+/**
+ * Última evidência informada pelo usuário para cada campo, considerando todas
+ * as análises (mais antiga → mais recente). É o valor que vai para o cadastro.
+ */
 export function latestEvidenceByCampo(analises = []) {
   const map = new Map();
   for (const analise of [...analises].reverse()) {
-    for (const ev of analise.evidencias ?? []) map.set(ev.campo, ev);
+    for (const ev of analise.evidencias ?? []) if (isUsuario(ev)) map.set(ev.campo, ev);
+  }
+  return map;
+}
+
+/** Evidências de outras fontes (ex.: base GS1) na última análise, agrupadas por campo. */
+export function externalEvidenceByCampo(analises = []) {
+  const map = new Map();
+  for (const ev of analises[0]?.evidencias ?? []) {
+    if (isUsuario(ev)) continue;
+    if (!map.has(ev.campo)) map.set(ev.campo, []);
+    map.get(ev.campo).push(ev);
   }
   return map;
 }
@@ -47,6 +63,7 @@ export function latestEvidenceByCampo(analises = []) {
 export function buildFicha(product, analises = []) {
   const ultima = analises[0] ?? null;
   const evidencias = latestEvidenceByCampo(analises);
+  const externas = externalEvidenceByCampo(analises);
   const classif = ultima?.classificacao ?? null;
 
   const campos = FICHA_CAMPOS.map(({ key, label }) => {
@@ -74,6 +91,7 @@ export function buildFicha(product, analises = []) {
       observacao: ev?.observacao ?? "Sem registro na análise.",
       fonte: ev?.fonte ?? null,
       complemento: key === "ncm" && classif?.descricaoOficial ? classif.descricaoOficial : null,
+      externas: externas.get(key) ?? [],
     };
   });
 

@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { Readable } from "node:stream";
 import express from "express";
 import { config } from "./config.js";
 import { pool } from "./db.js";
@@ -32,6 +33,25 @@ app.get("/api/saude", async (_req, res) => {
     res.json({ ok: true, banco: "conectado" });
   } catch (error) {
     res.status(503).json({ ok: false, banco: "indisponível", erro: error.message });
+  }
+});
+
+// Repasse para o Portal Único Siscomex (sincronização da base NCM em produção).
+// Em desenvolvimento quem faz isso é o proxy do Vite. Só caminhos públicos do Classif.
+app.get(/^\/api\/siscomex\/classif\/api\/publico\//, async (req, res) => {
+  const target = `https://portalunico.siscomex.gov.br${req.originalUrl.replace(/^\/api\/siscomex/, "")}`;
+  try {
+    const upstream = await fetch(target, {
+      headers: { accept: req.get("accept") ?? "application/json" },
+      signal: AbortSignal.timeout(60_000),
+    });
+    res.status(upstream.status);
+    const type = upstream.headers.get("content-type");
+    if (type) res.set("content-type", type);
+    if (!upstream.body) return res.end();
+    Readable.fromWeb(upstream.body).pipe(res);
+  } catch {
+    res.status(502).json({ erro: "Portal Único Siscomex indisponível no momento." });
   }
 });
 

@@ -42,7 +42,14 @@ const FONTES = {
   tec: "MDIC · TEC (Resolução Gecex 272/2021)",
   tipi: "Receita Federal · TIPI",
   legislacao: "Legislação federal (PIS/COFINS-Importação)",
+  gs1: "GS1 Open Data (Open Facts)",
 };
+
+/** Fontes externas que o frontend pode enviar como evidência. */
+const FONTES_EXTERNAS = new Set(["gs1"]);
+const STATUS_EVIDENCIA = new Set(["PRONTO", "REVISAR", "NAO_ENCONTRADO", "DIVERGENTE"]);
+/** Gravidade para combinar status (NAO_ENCONTRADO da fonte externa não rebaixa o campo). */
+const GRAVIDADE = { PRONTO: 0, REVISAR: 1, DIVERGENTE: 2 };
 
 const digits = (value) => String(value ?? "").replace(/\D/g, "");
 const text = (value, max) => {
@@ -155,7 +162,36 @@ function buildInformacoes(produto, meta, classif) {
 }
 
 /** Evidências (valores por campo) do produto. */
-function buildEvidencias(cols, classif, meta) {
+/**
+ * Valida as evidências externas enviadas pelo frontend.
+ * Retorna null quando não foram enviadas (consulta não realizada), [] quando
+ * a consulta foi feita e não trouxe nada.
+ */
+function parseExternas(raw) {
+  if (raw == null) return null;
+  if (!Array.isArray(raw)) throw new HttpError(400, "analise.externas deve ser uma lista.");
+  return raw.slice(0, 20).map((e) => {
+    if (!FONTES_EXTERNAS.has(e?.fonte)) throw new HttpError(400, "Fonte externa desconhecida.");
+    if (!EVIDENCE_FIELDS.includes(e.campo)) throw new HttpError(400, `Campo de evidência inválido: ${e.campo}.`);
+    if (!STATUS_EVIDENCIA.has(e.status)) throw new HttpError(400, `Status de evidência inválido: ${e.status}.`);
+    return {
+      fonte: e.fonte,
+      campo: e.campo,
+      valor: text(e.valor, 500),
+      status: e.status,
+      observacao: text(e.observacao, 500),
+    };
+  });
+}
+
+/** Assinatura para saber se a comparação com fontes externas mudou. */
+const assinaturaExternas = (lista) =>
+  lista
+    .map((e) => `${e.fonteNome ?? FONTES[e.fonte]}|${e.campo}|${e.valor ?? ""}|${e.status}`)
+    .sort()
+    .join("\n");
+
+function buildEvidencias(cols, classif, meta, externas = []) {
   return EVIDENCE_FIELDS.map((campo) => {
     const valor = campo === "ncm" ? formatNcm(cols.ncm8) : cols[campo];
     let status = valor ? "PRONTO" : "NAO_ENCONTRADO";
@@ -173,6 +209,16 @@ function buildEvidencias(cols, classif, meta) {
     if (campo === "ean" && valor && meta.gtinValido === false) {
       status = "REVISAR";
       observacao = "Dígito verificador do GTIN não confere.";
+    }
+    // Conflito com fonte externa: dado divergente nunca fica "pronto".
+    if (valor && status !== "NAO_ENCONTRADO") {
+      for (const ext of externas) {
+        if (ext.campo !== campo) continue;
+        if ((GRAVIDADE[ext.status] ?? -1) > (GRAVIDADE[status] ?? -1)) {
+          status = ext.status;
+          observacao = ext.observacao ?? "Diferente do informado por outra fonte.";
+        }
+      }
     }
     return { campo, valor: valor ?? null, status, observacao };
   });
@@ -286,7 +332,7 @@ export async function saveProduto(client, userId, produto, meta = {}, id = null)
 
   const classif = classificationStatus(produto, meta);
   const informacoes = cols.ncm8 ? buildInformacoes(produto, meta, classif) : [];
-  const evidencias = buildEvidencias(cols, classif, meta);
+  const externasNovas = parseExternas(meta.externas);
 
   // Última análise do produto
   const { rows: [ultima] } = await client.query(
@@ -296,7 +342,29 @@ export async function saveProduto(client, userId, produto, meta = {}, id = null)
     [idProduto],
   );
 
+  // Evidências externas da última análise (para comparar ou reaproveitar)
+  const externasAnteriores = ultima
+    ? (
+        await client.query(
+          `SELECT DISTINCT ON (e.id_fonte, e.campo) e.campo, e.valor, e.status, e.observacao, e.consultado_em, f.nome AS fonte_nome
+             FROM evidencia e JOIN fonte f USING (id_fonte)
+            WHERE e.id_analise = $1 AND f.tipo <> 'USUARIO'
+            ORDER BY e.id_fonte, e.campo, e.id_evidencia DESC`,
+          [ultima.id_analise],
+        )
+      ).rows.map((r) => ({ ...r, fonteNome: r.fonte_nome }))
+    : [];
+
+  // Sem consulta nova (null) → mantém a comparação anterior.
+  const externas = externasNovas ?? externasAnteriores;
+  const evidencias = buildEvidencias(cols, classif, meta, externas);
+
   let novaAnalise = !ultima || (ultima.ncm ?? null) !== cols.ncm8 || (cols.ncm8 && ultima.c_status !== classif.status);
+  if (!novaAnalise && externasNovas) {
+    novaAnalise =
+      assinaturaExternas(externasNovas.map((e) => ({ ...e, fonteNome: FONTES[e.fonte] }))) !==
+      assinaturaExternas(externasAnteriores);
+  }
   if (!novaAnalise && ultima) {
     const { rows } = await client.query(
       "SELECT nome, valor, status FROM informacao_relacionada WHERE id_analise = $1",
@@ -335,6 +403,26 @@ export async function saveProduto(client, userId, produto, meta = {}, id = null)
       );
     }
 
+    // Fontes externas primeiro; o valor do usuário (o que vai para o cadastro) por último.
+    if (externasNovas) {
+      for (const ev of externasNovas) {
+        await client.query(
+          `INSERT INTO evidencia (id_analise, id_fonte, campo, valor, status, observacao)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [analise.id_analise, await fonteId(client, ev.fonte), ev.campo, ev.valor, ev.status, ev.observacao],
+        );
+      }
+    } else {
+      // Consulta não refeita: repete a comparação anterior com a data original da consulta.
+      for (const ev of externasAnteriores) {
+        await client.query(
+          `INSERT INTO evidencia (id_analise, id_fonte, campo, valor, status, observacao, consultado_em)
+           SELECT $1, id_fonte, $3, $4, $5, $6, $7 FROM fonte WHERE nome = $2`,
+          [analise.id_analise, ev.fonteNome, ev.campo, ev.valor, ev.status, ev.observacao, ev.consultado_em],
+        );
+      }
+    }
+
     for (const ev of evidencias) {
       await client.query(
         `INSERT INTO evidencia (id_analise, id_fonte, campo, valor, status, observacao)
@@ -345,15 +433,15 @@ export async function saveProduto(client, userId, produto, meta = {}, id = null)
   } else {
     // Mesma análise: registra só os campos que mudaram (histórico preservado).
     const { rows } = await client.query(
-      `SELECT DISTINCT ON (e.campo) e.campo, e.valor
+      `SELECT DISTINCT ON (e.campo) e.campo, e.valor, e.status
          FROM evidencia e JOIN analise a ON a.id_analise = e.id_analise
-        WHERE a.id_produto = $1
+        WHERE a.id_produto = $1 AND e.id_fonte = $2
         ORDER BY e.campo, e.id_evidencia DESC`,
-      [idProduto],
+      [idProduto, usuarioFonte],
     );
-    const anterior = new Map(rows.map((r) => [r.campo, r.valor]));
+    const anterior = new Map(rows.map((r) => [r.campo, `${r.valor ?? ""}|${r.status}`]));
     for (const ev of evidencias) {
-      if ((anterior.get(ev.campo) ?? null) === ev.valor) continue;
+      if (anterior.get(ev.campo) === `${ev.valor ?? ""}|${ev.status}`) continue;
       await client.query(
         `INSERT INTO evidencia (id_analise, id_fonte, campo, valor, status, observacao)
          VALUES ($1, $2, $3, $4, $5, $6)`,
@@ -412,7 +500,10 @@ export async function getHistorico(db, userId, id) {
       : null,
     evidencias: evidencias
       .filter((e) => e.id_analise === a.id_analise)
-      .map((e) => ({ campo: e.campo, valor: e.valor, status: e.status, observacao: e.observacao, fonte: e.fonte, consultadoEm: e.consultado_em })),
+      .map((e) => ({
+        campo: e.campo, valor: e.valor, status: e.status, observacao: e.observacao,
+        fonte: e.fonte, fonteTipo: e.fonte_tipo, consultadoEm: e.consultado_em,
+      })),
     informacoes: informacoes
       .filter((i) => i.id_analise === a.id_analise)
       .map((i) => ({

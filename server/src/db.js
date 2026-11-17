@@ -9,6 +9,15 @@ export const pool = new pg.Pool({
   connectionString: config.databaseUrl,
   ssl: config.databaseSsl ? { rejectUnauthorized: false } : undefined,
   max: 10,
+  // Fecha conexões paradas antes que o servidor do banco as derrube
+  // (o Neon suspende o banco após 5 minutos sem uso).
+  idleTimeoutMillis: 30_000,
+});
+
+// Sem este tratador, uma conexão parada derrubada pelo banco (queda de rede,
+// banco suspenso, computador em repouso) encerra a API inteira.
+pool.on("error", (error) => {
+  console.warn("⚠ Conexão com o banco encerrada; uma nova será aberta na próxima consulta.", error.message);
 });
 
 export const query = (text, params) => pool.query(text, params);

@@ -7,7 +7,7 @@ import { useApp } from "../../context/AppContext.jsx";
 import { produtosApi } from "../../services/api.js";
 import { buildFicha, copyText, fichaToText } from "../../lib/ficha.js";
 import { cn } from "../../lib/utils.js";
-import { STATUS_INFO } from "./ProductHistory.jsx";
+import { ExternalSources, STATUS_INFO } from "./ProductHistory.jsx";
 
 function StatusBadge({ status }) {
   const info = STATUS_INFO[status] ?? { tone: "slate", label: status };
@@ -146,6 +146,7 @@ export function FichaModal({ product, open, onClose }) {
                       {campo.valor ?? "Em branco"}
                     </p>
                     {campo.complemento ? <p className="mt-0.5 text-[10.5px] text-slate-500">{campo.complemento}</p> : null}
+                    <ExternalSources campo={campo.key} externas={campo.externas} />
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
                     <StatusBadge status={campo.status} />

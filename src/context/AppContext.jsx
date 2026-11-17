@@ -7,6 +7,7 @@ import { useLocalStorage } from "../hooks/index.js";
 import { buildAlerts, evaluateProduct } from "../lib/compliance.js";
 import { validateGtin } from "../lib/gs1.js";
 import { produtosApi } from "../services/api.js";
+import { compararFontesExternas } from "../lib/divergencia.js";
 import { useAuth } from "./AuthContext.jsx";
 
 const LEGACY_PRODUCTS_KEY = "tg.products.v1";
@@ -277,14 +278,19 @@ export function AppProvider({ children }) {
       const existing = normalized.id ? products.find((p) => p.id === normalized.id) : null;
       const meta = analiseMeta(normalized);
       try {
+        // Compara com as bases abertas GS1 (null = não foi possível consultar agora)
+        meta.externas = await compararFontesExternas(normalized);
         const saved = existing
           ? await produtosApi.atualizar(existing.id, normalized, meta)
           : await produtosApi.criar(asNewProduct(normalized), meta);
         setProducts((prev) => (existing ? prev.map((p) => (p.id === saved.id ? saved : p)) : [saved, ...prev]));
+        const divergentes = (meta.externas ?? []).filter((e) => e.status === "DIVERGENTE").length;
         toast({
-          type: "success",
+          type: divergentes ? "info" : "success",
           title: existing ? "Produto atualizado" : "Produto cadastrado",
-          message: `${saved.name} · NCM ${saved.ncm}`,
+          message: divergentes
+            ? `${saved.name} · ${divergentes} campo(s) divergente(s) da base GS1. Veja em Fontes e histórico.`
+            : `${saved.name} · NCM ${saved.ncm}`,
         });
         return saved;
       } catch (error) {

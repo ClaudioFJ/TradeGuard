@@ -1,0 +1,27 @@
+# Blueprint do Render: site + API num único serviço web gratuito.
+# O banco fica no Neon (o PostgreSQL gratuito do Render é apagado após 30 dias).
+# No Render: New → Blueprint → escolha este repositório → informe a DATABASE_URL do Neon.
+services:
+  - type: web
+    name: tradeguard
+    runtime: node
+    plan: free
+    region: virginia # mesma região do Neon "AWS US East 1 (N. Virginia)"
+    branch: main
+    buildCommand: npm install --include=dev && npm run build && npm --prefix server install
+    # Cria/atualiza as tabelas (script idempotente) e sobe a API, que também serve o site.
+    startCommand: npm --prefix server run db:migrate && npm --prefix server start
+    healthCheckPath: /api/saude
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false # cole a connection string do Neon quando o Render pedir
+      - key: DATABASE_SSL
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d

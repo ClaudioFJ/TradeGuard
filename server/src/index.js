@@ -9,7 +9,18 @@ import { produtosRouter } from "./routes/produtos.js";
 
 const app = express();
 app.disable("x-powered-by");
+// No Render a API fica atrás de um proxy: confia no primeiro salto para obter o IP real (req.ip).
+app.set("trust proxy", 1);
 app.use(express.json({ limit: "2mb" }));
+
+// Cabeçalhos básicos de segurança
+app.use((_req, res, next) => {
+  res.set("X-Content-Type-Options", "nosniff");
+  res.set("X-Frame-Options", "DENY");
+  res.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  if (config.isProd) res.set("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
+  next();
+});
 
 // CORS — só necessário quando frontend e API estão em domínios diferentes.
 if (config.corsOrigin) {
@@ -70,6 +81,7 @@ if (existsSync(dist)) {
 app.use((error, _req, res, _next) => {
   if (error.type === "entity.parse.failed") return res.status(400).json({ erro: "JSON inválido." });
   const status = error.status ?? 500;
+  if (error.retryAfter) res.set("Retry-After", String(error.retryAfter));
   if (status >= 500) console.error(error);
   res.status(status).json({ erro: status >= 500 ? "Erro interno no servidor." : error.message });
 });

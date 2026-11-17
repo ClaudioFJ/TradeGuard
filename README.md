@@ -87,6 +87,16 @@ A **ficha** não é uma tabela: é montada a partir de produto + classificação
 
 Todas as rotas de produtos exigem `Authorization: Bearer <token>` e só enxergam os produtos do próprio usuário.
 
+### Testes automáticos da API
+
+```
+npm.cmd run test:api
+```
+
+São 33 testes (`server/test/`) que sobem a API sozinhos e verificam: cadastro e login, bloqueio após 5 senhas erradas, limite de cadastros, token, isolamento entre usuários, pesquisa, histórico de evidências (valores antigos preservados), nova análise ao mudar a NCM, alíquota divergente, divergência com a base GS1, exclusão em cascata e importação.
+
+Eles usam um banco **separado**: o da `DATABASE_URL` com `_test` no fim do nome (ex.: `tradeguard_test`), criado automaticamente e limpo a cada execução. Por segurança, os testes não rodam em banco cujo nome não termine em `_test`. Para usar outro banco, defina `TEST_DATABASE_URL` no `server/.env`.
+
 ### Publicação (Render + Neon)
 
 O site e a API rodam juntos num **serviço web gratuito do Render** (a API serve a pasta `dist/` e faz o repasse ao Siscomex). O banco fica no **Neon**, porque o PostgreSQL gratuito do Render é apagado 30 dias após a criação.
@@ -111,6 +121,7 @@ O site e a API rodam juntos num **serviço web gratuito do Render** (a API serve
 | `npm.cmd run api` | Inicia a API (pasta `server/`) em `http://localhost:3001/api` |
 | `npm.cmd run api:install` | Instala as dependências da API |
 | `npm.cmd run db:migrate` | Cria/atualiza as tabelas no PostgreSQL (`server/db/schema.sql`) |
+| `npm.cmd run test:api` | Roda os testes automáticos da API (banco `_test` separado) |
 
 > **Nota:** No Windows, use sempre `npm.cmd` em vez de `npm` para evitar problemas de política de execução do PowerShell.
 
@@ -129,7 +140,8 @@ src/
 server/
   db/schema.sql   → tabelas da Atividade #14 (+ extensão)
   scripts/        → migrate.js
-  src/            → index.js (Express), routes/ (auth, produtos), produtos.js (regras de análise/evidência)
+  src/            → app.js (Express), index.js (sobe a API), routes/ (auth, produtos), produtos.js (regras de análise/evidência), rateLimit.js
+  test/           → testes automáticos (node:test)
 ```
 
 ### Proxy & Dados Oficiais

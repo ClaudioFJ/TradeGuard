@@ -3,6 +3,13 @@
 // Se a API rodar em várias instâncias, troque por um armazenamento compartilhado.
 import { HttpError } from "./auth.js";
 
+const registry = new Set();
+
+/** Zera todos os limites (usado pelos testes automáticos). */
+export function resetAllLimiters() {
+  for (const limiter of registry) limiter.hits.clear();
+}
+
 export class RateLimiter {
   /**
    * @param {object} opts
@@ -13,6 +20,7 @@ export class RateLimiter {
     this.max = max;
     this.windowMs = windowMs;
     this.hits = new Map(); // chave → { count, resetAt }
+    registry.add(this);
     // Limpeza periódica para não acumular chaves antigas
     this.timer = setInterval(() => this.cleanup(), Math.min(windowMs, 10 * 60_000));
     this.timer.unref?.();

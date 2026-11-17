@@ -11,7 +11,8 @@
     "data:refresh": "node scripts/build-data.mjs",
     "api": "npm --prefix server run dev",
     "api:install": "npm --prefix server install",
-    "db:migrate": "npm --prefix server run db:migrate"
+    "db:migrate": "npm --prefix server run db:migrate",
+    "test:api": "npm --prefix server test"
   },
   "dependencies": {
     "lucide-react": "^1.61.0",

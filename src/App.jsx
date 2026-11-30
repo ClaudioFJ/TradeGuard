@@ -10,6 +10,7 @@ import { CommandPalette } from "./components/layout/CommandPalette.jsx";
 import { ProductForm } from "./components/products/ProductForm.jsx";
 import { Toasts } from "./components/ui.jsx";
 import { Dashboard } from "./pages/Dashboard.jsx";
+import { GuidePage } from "./pages/GuidePage.jsx";
 import { NcmPage } from "./pages/NcmPage.jsx";
 import { NovaAnalisePage } from "./pages/NovaAnalisePage.jsx";
 import { Gs1Page } from "./pages/Gs1Page.jsx";
@@ -45,7 +46,8 @@ function Shell() {
   }, [route.path]);
 
   let page;
-  if (route.path === "analise") page = <NovaAnalisePage navigate={route.navigate} />;
+  if (route.path === "guia") page = <GuidePage navigate={route.navigate} />;
+  else if (route.path === "analise") page = <NovaAnalisePage navigate={route.navigate} />;
   else if (route.path === "ncm") page = <NcmPage navigate={route.navigate} param={route.param} />;
   else if (route.path === "gs1") page = <Gs1Page navigate={route.navigate} />;
   else if (route.path === "produtos") page = <ProductsPage navigate={route.navigate} param={route.param} />;

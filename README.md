@@ -19,7 +19,8 @@ TradeGuard é um aplicativo web para classificação fiscal de importações, co
 - **Simulador Tributário:** Calcula II, IPI, ICMS "por dentro", PIS, COFINS, AFRMM e taxa Siscomex sobre o valor aduaneiro
 - **Centro de Conformidade:** Score 0–100 com checks weighted (GTIN, NCM, descrição, alíquotas, origem, anuências, carga tributária, duplicidade)
 - **Cadastro de Produtos:** Salvamento no PostgreSQL por usuário (login), histórico de análises, 6 produtos de exemplo, validação de GTIN coerente com NCM
-- **Hash Routing:** Navegação sem react-router (`#/`, `#/ncm`, `#/gs1`, `#/produtos`, `#/simulador`, `#/conformidade`, `#/config`)
+- **Guia do iniciante:** Duas trilhas em linguagem simples (oportunidade/custo e cadastro/ERP), com checklists persistentes, glossário e limites do sistema
+- **Hash Routing:** Navegação sem react-router (`#/guia`, `#/`, `#/ncm`, `#/gs1`, `#/produtos`, `#/simulador`, `#/conformidade`, `#/config`)
 - **Interface Responsiva:** Sidebar ocultada < 1000px, menu topbar, tabelas com scroll horizontal
 - **Disclaimers:** Tax simulation is managerial; não substitui despachante ou parecer fiscal
 
@@ -147,7 +148,7 @@ src/
   data/           → ncm.json, tributos.json, meta.json, seed.js
   lib/            → tax.js, compliance.js, gs1.js, gs1-ncm.js, utils.js, constants.js
   components/     → UI primitives, products, gs1, ncm, charts, compliance, layout
-  pages/          → Dashboard, NcmPage, Gs1Page, ProductsPage, CalculatorPage, CompliancePage, SettingsPage
+  pages/          → GuidePage, Dashboard, NcmPage, Gs1Page, ProductsPage, CalculatorPage, CompliancePage, SettingsPage
   context/        → AppContext.jsx (produtos via API, settings, toasts, form, evaluate, alerts), AuthContext.jsx (login)
   services/       → siscomex.js (catálogo, sync live, BrasilAPI fallback), gs1.js, api.js (cliente da API)
   hooks/          → useLocalStorage, useDebouncedValue, useHashRoute, useMediaQuery, useKeyDown, useNcmSearch
@@ -214,6 +215,7 @@ Total estimado = VA + II + IPI + PIS + COFINS + ICMS + AFRMM + TaxaSiscomex + ou
 
 ### Páginas
 
+- **GuidePage** → Guia do iniciante: trilha de oportunidade/custo (NCM, tributos, custo unitário) e trilha de cadastro/ERP (ficha, nota, rotina), com checklists e glossário
 - **Dashboard** → Visão geral da carteira, alerts, stats, sincronizar base
 - **NcmPage** → Busca NCM por descrição/dígitos, lista NCMs populares, auto-select-first-result
 - **Gs1Page** → GTIN/Digital Link/AI lookup, **busca por nome/termo** (fallback quando GTIN não está nas bases abertas), sugestões NCM, "Usar no cadastro" → valida getNcm antes openForm

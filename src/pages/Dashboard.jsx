@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   BookOpenCheck,
   Calculator,
+  Compass,
   Database,
   Package,
   RefreshCw,
@@ -78,6 +79,9 @@ export function Dashboard({ navigate }) {
         subtitle="Classificação fiscal, custo real de importação e conformidade da sua carteira em um só painel."
         actions={
           <>
+            <Button variant="secondary" icon={Compass} onClick={() => navigate("guia")}>
+              Guia do iniciante
+            </Button>
             <Button
               variant="secondary"
               icon={RefreshCw}

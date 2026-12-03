@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BookOpenCheck,
   Calculator,
+  Compass,
   CornerDownLeft,
   Package,
   Plus,
@@ -19,6 +20,7 @@ import { useNcmSearch } from "../../hooks/index.js";
 import { NAV_GROUPS } from "./Sidebar.jsx";
 
 const QUICK_ACTIONS = [
+  { id: "guia", label: "Guia do iniciante", hint: "Do zero ao cadastro certo", icon: Compass, path: "guia" },
   { id: "new", label: "Cadastrar novo produto", hint: "Ficha completa com NCM e GTIN", icon: Plus, path: "novo" },
   { id: "ncm", label: "Consultar NCM", hint: "Tabela oficial do Siscomex", icon: BookOpenCheck, path: "ncm" },
   { id: "gs1", label: "Classificar por GS1", hint: "GTIN, Digital Link e prefixos", icon: ScanBarcode, path: "gs1" },

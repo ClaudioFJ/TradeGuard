@@ -293,7 +293,7 @@ O build produce arquivos estáticos em `dist/`. Pode ser hospedado em qualquer s
 
 ## 👤 Autor
 
-Desenvolvido por **Wesley** — TradeGuard • Classificação fiscal, custo real de importação e conformidade da sua carteira em um só painel.
+Desenvolvido por **Claudio e Wesley** — TradeGuard • Classificação fiscal, custo real de importação e conformidade da sua carteira em um só painel.
 
 ---
 

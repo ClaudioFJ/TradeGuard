@@ -2,6 +2,7 @@ import {
   BookOpenCheck,
   Calculator,
   ChevronRight,
+  Compass,
   Database,
   ExternalLink,
   LayoutDashboard,
@@ -17,6 +18,10 @@ import { useApp } from "../../context/AppContext.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 
 export const NAV_GROUPS = [
+  {
+    label: "Comece aqui",
+    items: [{ path: "guia", label: "Guia do iniciante", icon: Compass }],
+  },
   {
     label: "Operação",
     items: [
@@ -41,6 +46,7 @@ export const NAV_GROUPS = [
 ];
 
 export const PAGE_META = {
+  guia: { title: "Guia do iniciante", section: "Comece aqui" },
   dashboard: { title: "Visão geral", section: "Operação" },
   analise: { title: "Nova análise", section: "Operação" },
   ncm: { title: "Consulta NCM", section: "Operação" },
